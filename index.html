@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <!-- viewport: bez tego telefon pokazałby stronę pomniejszoną jak na komputerze -->
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Zgadnij kto to</title>
+  <!-- Ścieżki względne (bez "/" na początku), żeby działało na GitHub Pages pod podścieżką -->
+  <link rel="stylesheet" href="style.css">
+  <!-- PWA: manifest opisuje aplikację do instalacji; iPhone bierze ikonę z apple-touch-icon -->
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <meta name="theme-color" content="#eef1f7">
+</head>
+<body>
+  <!-- Każdy ekran to osobna sekcja. Widoczna jest tylko ta bez atrybutu "hidden". -->
+
+  <section id="screen-deck" class="screen">
+    <h1>Zestaw zdjęć</h1>
+    <!-- Kliknięcie w label otwiera wybór plików. Sam input jest schowany wizualnie,
+         ale nadal dostępny z klawiatury. Na telefonie pojawi się wybór: galeria lub aparat. -->
+    <label class="button">
+      Dodaj zdjęcia
+      <input class="add" type="file" accept="image/*" multiple>
+    </label>
+    <!-- aria-live: czytnik ekranu odczyta zmianę komunikatu -->
+    <p class="status" aria-live="polite"></p>
+    <ul class="cards"></ul>
+    <!-- Imiona graczy; kropka w kolorze gracza (CSS) -->
+    <div class="players">
+      <label class="player-field" data-player="1">Gracz 1
+        <input class="player-name" maxlength="20" placeholder="Imię" autocomplete="off">
+      </label>
+      <label class="player-field" data-player="2">Gracz 2
+        <input class="player-name" maxlength="20" placeholder="Imię" autocomplete="off">
+      </label>
+    </div>
+    <button class="play">Graj</button>
+  </section>
+
+  <section id="screen-pick" class="screen" hidden>
+    <h1></h1>
+    <p>Drugi gracz nie patrzy!</p>
+    <ul class="cards"></ul>
+  </section>
+
+  <section id="screen-handoff" class="screen handoff" hidden>
+    <!-- Ogromna cyfra widoczna z drugiego końca stołu; aria-hidden, bo to samo mówi nagłówek -->
+    <div class="player-number" aria-hidden="true"></div>
+    <h1></h1>
+    <p>Naciśnij dopiero, gdy przeciwnik nie widzi ekranu.</p>
+    <button class="ready"></button>
+  </section>
+
+  <section id="screen-board" class="screen" hidden>
+    <h1></h1>
+    <p class="hint"></p>
+    <ul class="cards"></ul>
+    <!-- Przyciski przyklejone do dołu ekranu, żeby nie trzeba było przewijać planszy -->
+    <div class="actions">
+      <button class="peek-button">Przytrzymaj: moja karta</button>
+      <button class="guess"></button>
+      <button class="end-turn">Koniec tury</button>
+    </div>
+    <div class="peek" hidden><img></div>
+  </section>
+
+  <section id="screen-result" class="screen" hidden>
+    <h1></h1>
+    <p class="reason"></p>
+    <ul class="cards secrets"></ul>
+    <div class="actions">
+      <button class="again">Zagraj ponownie</button>
+      <button class="new-deck">Nowy zestaw</button>
+    </div>
+  </section>
+
+  <!-- type="module" pozwala używać import/export między plikami JS -->
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

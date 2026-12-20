@@ -1,0 +1,304 @@
+/* Wygląd inspirowany planszówką: każdy gracz ma swój kolor, karty wyglądają jak ramki-kafelki. */
+*, *::before, *::after { box-sizing: border-box; }
+
+:root {
+  --bg: #eef1f7;       /* chłodna jasna szarość, jak plastik planszy */
+  --ink: #1b2238;      /* tekst i zwykłe przyciski */
+  --ink-ledge: #000;   /* "półka" pod przyciskiem: ciemniejszy odcień tła przycisku */
+  --frame: #fff;       /* ramka karty */
+  --frame-ledge: #c8cfde;
+  --yellow: #ffc83d;   /* akcent ekranu zestawu i przycisku "Graj" */
+  --yellow-ledge: #d29a10;
+  --p1: #d23440;       /* gracz 1: czerwony */
+  --p1-ledge: #8f1d26;
+  --p2: #2a63d4;       /* gracz 2: niebieski */
+  --p2-ledge: #173d8c;
+  --tap: 48px;         /* minimalna wysokość pola dotyku */
+}
+
+/* Kolor aktualnego gracza ustawiany przez JS w <body data-player="1|2">.
+   Wszystko niżej używa tylko --player i --player-ledge. */
+body { --player: var(--ink); --player-ledge: var(--ink-ledge); --page: var(--bg); }
+body[data-player="1"] { --player: var(--p1); --player-ledge: var(--p1-ledge); }
+body[data-player="2"] { --player: var(--p2); --player-ledge: var(--p2-ledge); }
+/* Ekran przekazania i wynik: cała strona w kolorze gracza */
+body[data-screen="handoff"], body[data-screen="result"] { --page: var(--player); color: #fff; }
+
+body {
+  margin: 0;
+  min-height: 100dvh; /* dvh = wysokość widocznego ekranu, uwzględnia pasek adresu w telefonie */
+  /* ui-rounded: zaokrąglona czcionka systemowa (iPhone, Mac); gdzie jej brak, zwykła systemowa */
+  font-family: ui-rounded, "SF Pro Rounded", system-ui, sans-serif;
+  line-height: 1.4;
+  background: var(--page);
+  color: var(--ink);
+}
+/* Na planszy i przy wyborze karty: pasek u góry w kolorze gracza, którego jest tura */
+body[data-screen="board"], body[data-screen="pick"] { border-top: 8px solid var(--player); }
+
+/* Atrybut hidden musi wygrywać z każdym display ustawionym niżej */
+[hidden] { display: none !important; }
+
+.screen {
+  padding: 1rem;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+h1 {
+  margin: 0.5rem 0 0.25rem;
+  font-size: clamp(1.6rem, 5vw, 2.4rem);
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+  text-wrap: balance; /* równe linie, bez pojedynczego słowa w ostatniej */
+}
+.screen > p { margin: 0 0 1rem; }
+
+/* Przyciski: pełny kolor i "półka" pod spodem, jak fizyczny przycisk.
+   .button nadaje ten wygląd też etykiecie "Dodaj zdjęcia". */
+button, .button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--tap);
+  padding: 0 1.2rem;
+  margin-bottom: 4px; /* miejsce na półkę */
+  font: inherit;
+  font-weight: 700;
+  border: none;
+  border-radius: 14px;
+  background: var(--player);
+  color: #fff;
+  box-shadow: 0 4px 0 var(--player-ledge);
+  cursor: pointer;
+  touch-action: manipulation; /* szybkie stukanie nie przybliża strony na iPhonie */
+}
+/* Wciśnięcie: przycisk "zjeżdża" na półkę */
+button:active:not(:disabled), .button:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 var(--player-ledge);
+}
+button:disabled { opacity: 0.4; cursor: not-allowed; }
+
+/* Widoczny fokus z klawiatury; na kolorowym tle biały */
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+body[data-screen="handoff"] :focus-visible,
+body[data-screen="result"] :focus-visible { outline-color: #fff; }
+
+/* Chowa input pliku wizualnie, ale zostawia go dla klawiatury i czytników ekranu */
+.button input[type="file"] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+.button { position: relative; }
+.button:focus-within { outline: 3px solid var(--ink); outline-offset: 3px; }
+
+/* --- Ekran zestawu --- */
+.play {
+  min-width: 10rem;
+  background: var(--yellow);
+  color: var(--ink);
+  box-shadow: 0 4px 0 var(--yellow-ledge);
+}
+.play:active:not(:disabled) { box-shadow: 0 1px 0 var(--yellow-ledge); }
+
+.screen > .button { margin: 0.75rem 0; }
+.status { font-weight: 600; }
+
+/* Imiona graczy: dwa pola obok siebie (na wąskim ekranie jedno pod drugim) */
+.players {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+.player-field {
+  flex: 1 1 10rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  font-weight: 700;
+}
+.player-name {
+  min-height: var(--tap);
+  padding: 0 0.75rem;
+  font: inherit; /* 16 px: iPhone nie przybliża strony przy pisaniu */
+  font-weight: 400;
+  color: var(--ink);
+  background: var(--frame);
+  border: 2px solid var(--frame-ledge);
+  border-radius: 12px;
+}
+/* Gruba lewa krawędź w kolorze gracza */
+.player-field[data-player="1"] .player-name { border-left: 8px solid var(--p1); }
+.player-field[data-player="2"] .player-name { border-left: 8px solid var(--p2); }
+.status.warn { color: #9a4f00; }
+
+/* Siatka kart: auto-fill mieści tyle kolumn, ile się zmieści (min. 100 px),
+   więc telefon w pionie ma ok. 3 kolumny, a szerszy ekran więcej */
+.cards {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 1rem;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+  gap: 0.75rem;
+}
+
+/* Ramka-kafelek: wspólny wygląd kart w zestawie, na planszy i w wyniku */
+.card, .card-button, .secrets figure {
+  position: relative;
+  padding: 5px;
+  border-radius: 12px;
+  background: var(--frame);
+  box-shadow: 0 4px 0 var(--frame-ledge);
+}
+.card img, .card-button img, .secrets img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1; /* kwadrat */
+  object-fit: cover;
+  border-radius: 8px;
+}
+
+.card .name {
+  width: 100%;
+  margin-top: 5px;
+  min-height: 40px;
+  padding: 0 0.5rem;
+  font: inherit; /* 16 px: mniejsza czcionka sprawia, że iPhone przybliża stronę przy pisaniu */
+  color: var(--ink);
+  background: var(--bg);
+  border: none;
+  border-radius: 8px;
+}
+
+.card .remove {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 36px;
+  min-height: 36px;
+  margin: 0;
+  padding: 0;
+  border-radius: 50%;
+  background: var(--ink);
+  box-shadow: none;
+}
+
+/* --- Karta-przycisk (wybór i plansza) --- */
+.card-button {
+  /* przytrzymanie karty nie zaznacza tekstu i nie otwiera menu "Zapisz obraz" */
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  display: block;
+  width: 100%;
+  min-height: 0;
+  margin: 0;
+  text-align: center;
+  color: var(--ink);
+  font-weight: 600;
+}
+.card-button:active:not(:disabled) { box-shadow: 0 1px 0 var(--frame-ledge); }
+.card-button span:not(:empty) { display: block; padding-top: 4px; font-size: 0.9rem; }
+
+/* Zasłonięta karta: "położona" ramka w kolorze gracza, zdjęcie ledwo widać, na wierzchu "?" */
+.card-button.down { background: var(--player); color: #fff; box-shadow: 0 4px 0 var(--player-ledge); }
+.card-button.down img { opacity: 0.15; filter: grayscale(1); }
+.card-button.down::after {
+  content: "?";
+  position: absolute;
+  inset: 5px 5px auto;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  font-size: 2.5rem;
+  font-weight: 800;
+}
+/* Tryb zgadywania: przerywana obwódka mówi, że dotknięcie to strzał */
+.guessing .card-button { outline: 3px dashed var(--player); outline-offset: 3px; }
+
+/* Pasek przycisków przyklejony do dołu ekranu */
+.actions {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding: 0.75rem 0;
+  background: var(--page);
+}
+/* Drugorzędne przyciski planszy: białe z obwódką w kolorze gracza */
+.peek-button, .guess {
+  background: var(--frame);
+  color: var(--player);
+  box-shadow: 0 4px 0 var(--frame-ledge);
+}
+.peek-button:active, .guess:active:not(:disabled) { box-shadow: 0 1px 0 var(--frame-ledge); }
+
+/* Przytrzymanie na telefonie nie może zaznaczać tekstu ani otwierać menu */
+.peek-button {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: none;
+}
+
+/* Podgląd karty na cały ekran. pointer-events: none, bo inaczej nakładka
+   "zabrałaby" kursor przyciskowi i podgląd od razu by znikał */
+.peek {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgb(27 34 56 / 0.92);
+  pointer-events: none;
+}
+.peek img {
+  width: min(80vw, 70vh);
+  padding: 8px;
+  border-radius: 18px;
+  background: var(--frame);
+}
+
+/* --- Ekran przekazania: cyfra gracza na pół ekranu --- */
+.handoff {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+}
+.player-number {
+  font-size: min(55vw, 45vh);
+  font-weight: 800;
+  line-height: 0.9;
+}
+.handoff h1 { font-size: 1.6rem; }
+.handoff p { max-width: 22rem; margin-bottom: 1.5rem; }
+/* Przycisk na kolorowym tle: biały z tekstem w kolorze gracza */
+.ready, #screen-result .actions button {
+  background: #fff;
+  color: var(--player);
+  box-shadow: 0 4px 0 var(--player-ledge);
+}
+
+/* --- Wynik --- */
+.secrets { grid-template-columns: repeat(2, minmax(0, 220px)); }
+.secrets figure { margin: 0; color: var(--ink); }
+.secrets figcaption { padding-top: 4px; font-weight: 600; text-align: center; }
+
+/* Niski ekran (telefon w poziomie): mniej miejsca na nagłówki, mniejsze karty,
+   więc więcej kolumn i mniej przewijania */
+@media (max-height: 500px) {
+  h1 { font-size: 1.3rem; margin: 0 0 0.25rem; }
+  .screen > p { margin: 0.25rem 0; }
+  .cards { grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 0.5rem; }
+  .actions { padding: 0.5rem 0; }
+  .player-number { font-size: 35vh; }
+}
